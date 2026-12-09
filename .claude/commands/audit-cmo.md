@@ -1,6 +1,6 @@
 ---
 name: audit-cmo
-description: Audit existing copy against entity brand, ICP, positioning and the writing standard. Produces a stampable findings register.
+description: Audit existing copy against entity brand, ICP, positioning and the writing standard. Produces a findings report.
 argument-hint: "[context or target]"
 disable-model-invocation: true
 
@@ -25,7 +25,7 @@ contract:
     - id: findings
       is: each finding with the copy quoted, the brand rule it breaches, and the fix
     - id: register
-      is: a stampable register, ranked by effect on the reader rather than by section order
+      is: a findings register, ranked by effect on the reader rather than by section order
   acceptance:
     - the declared always-loads appear as Read calls in the transcript
     - every claim carries an evidence label per _VERIFICATION-STANDARD Lens 4
@@ -440,13 +440,13 @@ Don't run a checklist on your own report. Read it cold.
 - Are the findings strategic, or just mechanical "AI pattern detected"?
 - Would the fixes make this copy actually convert better, or just sound less robotic?
 - Is the priority order honest — most critical first?
-- Could Andrew make a stamping decision on every finding without re-reading the whole asset?
+- Could Andrew act on every finding without re-reading the whole asset?
 
 If something fails this self-review, fix it. You're the CMO.
 
 ### Step 5.2 — Deliver
 
-Save and `open` the HTML in browser so Andrew can stamp.
+Save and `open` the HTML in browser so Andrew can review.
 
 ### Step 5.3 — Offer next steps
 

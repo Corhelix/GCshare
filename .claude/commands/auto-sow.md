@@ -1,13 +1,13 @@
 ---
 name: auto-sow
-description: Generate a stamp-able SOW, HTML plus JSON, for the build queue.
+description: Generate a SOW for the build queue, as a plain-text HTML page plus its JSON contract.
 argument-hint: "[context or target]"
 disable-model-invocation: true
 
 contract:
   writes: true
   fires_when:
-    - a stamp-able SOW is generated for the build queue
+    - a SOW is generated for the build queue
   does_not_fire_when:
     - the plan itself is still unsettled -> /plan or /build-plan
   loads:
@@ -16,7 +16,7 @@ contract:
     skills: []   # names no skill; see _COMMAND-CONTRACT on Phase 0
   returns:
     - id: sow_html
-      is: a stampable SOW in the branded template, ready for the build queue
+      is: a plain-text SOW built from CLARITY-OS-TEMPLATE.html, ready for the build queue
     - id: sow_json
       is: the machine-readable twin matching sow-schema.json
   acceptance:
@@ -28,7 +28,7 @@ includes: [_GATE-MECHANICS, _BLOCKED-ACTION]
 ---
 
 <!-- Source: .claude/commands/auto-sow.md | Workflow: sow-build.workflow.json -->
-# /auto-sow — Generate a stamp-able SOW for the build queue
+# /auto-sow — Generate a SOW for the build queue
 
 ## OPEN WITH THE GOAL — mandatory, before any analysis
 
@@ -70,9 +70,9 @@ it, the word is "untested", and it goes in the output.
 
 ---
 
-Generates a tabbed HTML SOW Andrew stamps in the browser before dispatch. Writes both the operator surface (SOW.html) and the machine contract (SOW.json) to `builds/queue/<slug>/` on the `build-queue` branch.
+Generates a SOW Andrew reads as one plain-text page, built from `alc-group/brand-ops/templates/CLARITY-OS-TEMPLATE.html`: brief, sprints, his decisions, tasks in full, references and run log. Writes both the page (SOW.html) and the machine contract (SOW.json); on his go they go to `builds/queue/<slug>/` on the `build-queue` branch.
 
-This command does NOT write a finished SOW. Andrew writes the SOW by stamping the surface this command generates.
+Andrew does not stamp. He rules on the sprint order and on each open decision, each brought to him with a recommendation and its reason. References, reads and task detail are settled by this command.
 
 ---
 
@@ -118,7 +118,7 @@ You are about to drift if you are:
 - Asking 5 questions and accepting whatever Andrew types → **REACTIVE WIZARD**
 - Pre-filling outcome with "improve the system" or audience with "users" → **VAGUE INTAKE**
 - Skipping the required-ref-set for the chosen output_type → **REF GAP**
-- Writing the SOW directly without opening the stamp surface → **NO STAMP GATE**
+- Building the SOW as a form (tabs, input boxes, text areas, collapsed rows, stamp buttons) → **FORM DRIFT**. The stamp-form template was purged on 9 Dec 2026.
 - Marking the SOW as committed without checking that all gates passed → **PREMATURE COMMIT**
 - Running 3+ shallow Bash calls (`ls`, `cat`, `grep`, `head`) when one Read would do → **TOOL DRIFT** (see `protocols/tool-discipline.md`)
 
@@ -127,7 +127,7 @@ You are about to drift if you are:
 - Did I pre-fill from latest Reflect (compounding intelligence)?
 - Did I reject vague Brief entries?
 - Did I write SOW.html AND SOW.json (both, or neither)?
-- Did I open the file in browser and tell Andrew the stamp URL?
+- Did I open the rendered page and bring Andrew only the sprint order and the decisions?
 
 If any answer is NO → go back. Do not proceed.
 
@@ -135,14 +135,14 @@ If any answer is NO → go back. Do not proceed.
 
 ## MCP Tools Available
 
-This command writes SOW.html for Andrew to stamp in the browser. Use these MCPs where they apply:
+This command writes SOW.html for Andrew to read in the browser. Use these MCPs where they apply:
 
 | MCP | Where it plugs in | Use for |
 |-----|-------------------|---------|
-| **Playwright** (`mcp__playwright__*`) | Before writing SOW.html to `builds/queue/<slug>/` | Render the generated SOW.html, snapshot, verify the tabbed stamp UI loads, the canonical template renders, and no CSS regressions. If render fails, fix before pushing to the `build-queue` branch |
+| **Playwright** (`mcp__playwright__*`) | Before writing SOW.html to `builds/queue/<slug>/` | Render the generated SOW.html, snapshot, verify it is plain text (no form controls, body text 16px or larger), the canonical template renders, and no CSS regressions. If render fails, fix before pushing to the `build-queue` branch |
 | **Context7** (`mcp__context7__*`) | When the SOW body references library APIs | Pull current docs for any library API named in the SOW. Stops SOWs from queuing builds against deprecated/non-existent endpoints |
 
-**Rule:** the SOW.html must render cleanly in Playwright before the `build-queue` push. A SOW that won't render is a SOW Andrew can't stamp.
+**Rule:** the SOW.html must render cleanly in Playwright before the `build-queue` push. A SOW that won't render is a SOW Andrew can't read.
 
 ---
 
@@ -161,7 +161,7 @@ Validate `output_type` against the enum. Reject if not in list — point at the 
 
 Read `protocols/templates/sow-types/<output_type>.json`. This carries:
 - `_meta` — what this SOW type does
-- `required_refs` — minimum ref set Andrew must lock
+- `required_refs` — minimum ref set the SOW must carry
 - `sub_tasks` — the pre-filled handoff chain
 
 If the file doesn't exist for the chosen output_type, flag it as a missing template — do not proceed. Suggest creating it as a new SOW.
@@ -213,62 +213,44 @@ Take the sow-types JSON template + Andrew's Brief inputs. Replace `<working_fold
 
 Validate the resulting object against `protocols/templates/sow-schema.json`. Any schema violation → fix or ask. Do not proceed with invalid SOW.json.
 
-### Step 2.2 — Render SOW.html from SOW-TEMPLATE.html
+### Step 2.2 — Render SOW.html as plain text from CLARITY-OS-TEMPLATE.html
 
-Read `protocols/templates/SOW-TEMPLATE.html`. Replace placeholders:
-- `{{slug}}`, `{{date}}`, `{{output_type}}`, `{{outcome}}`, `{{strategic_intent}}`, `{{audience}}`, `{{voice_register}}`, `{{working_folder}}`, `{{target_branch}}`, `{{final_state_criteria}}`, `{{out_of_scope}}`
-- `{{required_set_hint}}` — generated from sow-types/<type>.json `required_refs` purpose_hints
-- `{{refs_rows}}` — pre-populate one row per required_ref (tag + suggested path + purpose, verdict empty for Andrew to stamp LOCK)
-- `{{subtasks_rows}}` — pre-populate one row pair (summary + detail) per sub_task from the template, verdict empty
+Read `alc-group/brand-ops/templates/CLARITY-OS-TEMPLATE.html` from GitHub main. Take its head, banner, hero, sticky nav, section, label, rule and footer patterns, and build one long page of plain text at reading size (body text 16px or larger), in this order:
 
-### Step 2.3 — Write to local + commit to build-queue
+1. Hero: the /goal as the H1, then the lede and byline.
+2. `#summary`, the Brief: outcome, who it is for, why, done when (numbered), not in this work, where it lives.
+3. `#overview`, the Sprints: numbered, each with what success looks like and what needs Andrew's word; then the loop.
+4. `#decisions`, Andrew's decisions: each open decision in plain words, with the recommendation, its reason, and the one phrase he says to settle it.
+5. `#report`, the Tasks: every sub-task in full as headings and paragraphs: when and his word, what to do, reads, produces, done when (numbered), the check against the goal, if it fails, hands to.
+6. `#refs`, the References: each with its path, purpose, what to read and how often.
+7. The Run log: one entry per sprint as it closes.
 
-Local write path:
-```
-projects/<entity-or-task>/tasks/<YYYY-MM-DD-slug>/
-  SOW-DRAFT-v0.1.html
-```
+Never a form: no tabs, input boxes, text areas, selects, expand toggles, collapsed rows or stamp buttons. Andrew, 9 Dec 2026: "the point is the boxes i cant sue teh SOW sliding boxes make it just text the brief refernce tasks and run log a re finde i cant use boxes that are small and unreadible". The stamp-form template (`protocols/templates/SOW-TEMPLATE.html`) was purged that day. Never the STRATEGY-PLAN template's vis-spec node or lane diagram either.
 
-Then commit to GitHub via `gh api`:
-```bash
-# Get build-queue branch sha
-SHA=$(gh api "repos/Corhelix/Agent-and-Config-Files/branches/build-queue" --jq '.commit.sha')
+Check the render in Playwright before handover: no form controls, body text 16px or larger, no sideways scroll at 1440, no console errors.
 
-# Write SOW.html to builds/queue/<slug>/SOW.html
-gh api --method PUT "repos/Corhelix/Agent-and-Config-Files/contents/builds/queue/<slug>/SOW.html" \
-  -f message="auto-sow: queue <slug>" \
-  -f branch="build-queue" \
-  -f content="$(base64 < SOW.html)"
+### Step 2.3 — Create both files in the thread folder on GitHub
 
-# Write SOW.json sibling
-gh api --method PUT "repos/Corhelix/Agent-and-Config-Files/contents/builds/queue/<slug>/SOW.json" \
-  -f message="auto-sow: queue <slug> (machine contract)" \
-  -f branch="build-queue" \
-  -f content="$(base64 < SOW.json)"
-```
+Create `DRAFT-SOW-v0.1-YYYY-MM-DD.html` and `SOW.json` in the Step 0 thread folder, on the thread's branch, through the GitHub API; nothing is authored on the device first (`protocols/filing-law.md`). Open a draft PR. To view the page, fetch it to its same path under `~/Documents/CLEAN/<repo>/` and `open` it.
 
-### Step 2.4 — Open in browser + report
+### Step 2.4 — Open it and bring Andrew the decisions
 
-Run `open <local-path>/SOW-DRAFT-v0.1.html` so Andrew can stamp.
+Open the rendered page for Andrew, then tell him, as a staff member briefs a CEO:
+- what the SOW delivers, in one line;
+- the sprint order, with the reason for anything that moved;
+- each open decision with your recommendation, its reason, and the phrase he says to settle it.
 
-Tell Andrew:
-- The local path opened
-- The remote path on `build-queue` branch
-- What he needs to stamp before dispatch:
-  - Every Brief field (required)
-  - At least the required ref set per output_type
-  - At least one sub-task LOCK'd
-- That clicking "Commit to queue" copies SOW.json to clipboard for the dispatch trigger
+Never ask him to stamp, lock references or approve tasks one by one.
 
 ---
 
-## Phase 3 — POST-STAMP (after Andrew clicks Commit)
+## Phase 3 — QUEUE (on Andrew's go)
 
-When Andrew pastes the SOW.json back into chat after stamping:
+When Andrew approves the sprint order and has ruled on the open decisions:
 
-1. Validate the pasted JSON against `sow-schema.json`. Any failures → flag specific fields.
-2. Re-write `builds/queue/<slug>/SOW.json` on `build-queue` branch with the stamped version (overwrite).
-3. Confirm to Andrew: "SOW <slug> committed. Trigger Workflow A from n8n when ready."
+1. Set `verdict` on every sub-task in SOW.json: `LOCK` for tasks in the approved order, `DEFER` for any he holds. Validate against `sow-schema.json`; fix any failure before queueing.
+2. Write `builds/queue/<slug>/SOW.html` and `SOW.json` to the `build-queue` branch of Agent-and-Config-Files through the GitHub API.
+3. Confirm: "SOW <slug> queued. Trigger Workflow A from n8n when ready."
 
 Do NOT trigger Workflow A automatically. Dispatch is Andrew's call.
 
@@ -276,8 +258,8 @@ Do NOT trigger Workflow A automatically. Dispatch is Andrew's call.
 
 ## Output locations
 
-- Local draft (Andrew stamps): `projects/<entity-or-task>/tasks/<date>-<slug>/SOW-DRAFT-v0.1.html`
-- Remote queue (post-stamp): `builds/queue/<slug>/SOW.html` + `SOW.json` on `build-queue` branch
+- Draft (Andrew reads): `<repo>/<area>/tasks/<date>-<slug>/DRAFT-SOW-v0.1-<date>.html` plus `SOW.json`, on the thread's branch
+- Queue (on his go): `builds/queue/<slug>/SOW.html` + `SOW.json` on `build-queue` branch
 - After Workflow A picks up: moves to `builds/active/worker-N/`
 - After build complete: archives to `builds/done/<slug>/`
 - Reflect: `builds/reflect/<slug>-REFLECT.html` written by close ceremony
@@ -288,8 +270,8 @@ Do NOT trigger Workflow A automatically. Dispatch is Andrew's call.
 
 - Trigger Workflow A (manual — Andrew's call)
 - Run the build (Workflow A → runner → Claude does that)
-- Approve the SOW (Andrew stamps in browser; this command never auto-approves)
-- Hand-write SOW content (it generates the stamp surface; Andrew writes by stamping)
+- Approve the SOW (Andrew rules on the order and the decisions; this command never auto-approves)
+- Build a form for Andrew to fill in (the SOW is plain text he reads)
 
 ---
 
